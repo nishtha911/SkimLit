@@ -40,6 +40,10 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
+# Pre-initialize model state so app.state.model always exists,
+# even when the lifespan context hasn't run (e.g. in tests via TestClient).
+app.state.model = None
+
 # CORS enabled for http://localhost:5173 (Vite dev server)
 app.add_middleware(
     CORSMiddleware,
