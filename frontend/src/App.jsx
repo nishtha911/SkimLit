@@ -357,23 +357,10 @@ export default function App() {
         </div>
       </nav>
 
-      {/* Sub-nav */}
-      <div className="subnav">
-        {[
-          { key: 'analyse', label: 'Sentence Classifier' },
-          { key: 'compare', label: 'Side-by-Side Compare' },
-          { key: 'about', label: 'Why Pro' },
-        ].map(({ key, label }) => (
-          <button key={key} className={`nav-tab${page === key ? ' active' : ''}`} onClick={() => setPage(key)}>
-            {label}
-          </button>
-        ))}
-      </div>
-
       {/* Legend */}
       {page !== 'about' && (
         <div className="legend-row">
-          <span style={{ color: 'var(--text-muted)', fontSize: '0.714rem', marginRight: 4 }}>Labels:</span>
+          <span className="legend-label">Classification labels</span>
           {LABELS_META.map(({ label, color }) => (
             <span key={label} className="legend-item">
               <span className="legend-dot" style={{ background: color }} />
