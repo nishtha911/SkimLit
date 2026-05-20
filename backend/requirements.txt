@@ -1,6 +1,6 @@
 fastapi
 uvicorn[standard]
-tensorflow
+tensorflow==2.17.1
 tensorflow-hub
 numpy
 python-multipart
