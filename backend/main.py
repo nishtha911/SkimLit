@@ -6,6 +6,34 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 import tensorflow as tf
 
+
+class SavedModelPredictAdapter:
+    """Adapter to provide a Keras-like predict() API for SavedModel signatures."""
+
+    def __init__(self, serving_fn):
+        self.serving_fn = serving_fn
+
+    def predict(self, inputs):
+        outputs = self.serving_fn(**inputs)
+        # Prefer the default output key used by many exported models.
+        if "output_0" in outputs:
+            return outputs["output_0"]
+        return next(iter(outputs.values()))
+
+
+def load_inference_model(model_path: str):
+    try:
+        return tf.keras.models.load_model(model_path)
+    except ValueError as e:
+        # Keras 3 no longer loads TF SavedModel via load_model().
+        if "SavedModel" not in str(e):
+            raise
+        sm = tf.saved_model.load(model_path)
+        serving_fn = sm.signatures.get("serving_default")
+        if serving_fn is None:
+            raise ValueError("SavedModel missing 'serving_default' signature.")
+        return SavedModelPredictAdapter(serving_fn)
+
 class PredictRequest(BaseModel):
     abstract: str
 
@@ -25,7 +53,7 @@ async def lifespan(app: FastAPI):
     model_path = os.path.join(base_dir, 'model', 'skimlit_model')
     try:
         if os.path.exists(model_path):
-            app.state.model = tf.keras.models.load_model(model_path)
+            app.state.model = load_inference_model(model_path)
             print("Model loaded successfully.")
         else:
             print(f"Model path not found: {model_path}. Please place your saved model_5 here.")
