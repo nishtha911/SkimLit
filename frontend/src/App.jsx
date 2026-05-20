@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import './App.css';
 import Highlighter from './components/Highlighter';
 import Heatmap from './components/Heatmap';
@@ -13,6 +13,21 @@ const LABELS_META = [
   { label: 'METHODS',    color: '#f2a900', dot: '#fff4ce' },
   { label: 'RESULTS',    color: '#107c10', dot: '#dff6dd' },
   { label: 'CONCLUSION', color: '#d13438', dot: '#fce4ec' },
+];
+
+const ABOUT_POINTS = [
+  {
+    title: 'Why we built the Pro version',
+    body: 'This version is designed for fast reading, review, and demonstration. It turns dense medical abstracts into a structured, sentence-level view that is easier to scan than raw text.',
+  },
+  {
+    title: 'What the colors mean',
+    body: 'Each label uses a restrained Azure-style accent color so the result stays readable and professional. The labels help you visually separate background, aim, method, result, and conclusion sentences at a glance.',
+  },
+  {
+    title: 'What the percentages mean',
+    body: 'The percentage shown for each sentence is the model confidence for the chosen label. In heatmap view, you also see the full score distribution across all five labels, which helps explain why a sentence was classified a certain way.',
+  },
 ];
 
 /* ─── Icons ─── */
@@ -31,6 +46,14 @@ const ICONS = {
   clear:   'M6 18L18 6M6 6l12 12',
   warn:    'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z',
 };
+
+/* ─── Theme helpers ─── */
+function getInitialTheme() {
+  if (typeof window === 'undefined') return 'light';
+  const savedTheme = window.localStorage.getItem('skimlit-theme');
+  if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
 
 /* ─── Shared async call ─── */
 async function callPredict(text) {
@@ -61,6 +84,64 @@ function StatPills({ sentences }) {
           </span>
         ) : null
       )}
+    </div>
+  );
+}
+
+function ThemeToggle({ theme, onToggle }) {
+  return (
+    <button className="theme-toggle" onClick={onToggle} type="button" aria-label="Toggle dark mode">
+      <span className="theme-toggle-track">
+        <span className={`theme-toggle-thumb${theme === 'dark' ? ' dark' : ''}`} />
+      </span>
+      <span>{theme === 'dark' ? 'Dark mode' : 'Light mode'}</span>
+    </button>
+  );
+}
+
+function AboutPage() {
+  return (
+    <div className="about-page fade-in">
+      <section className="hero-card card">
+        <div className="card-body about-hero">
+          <div className="eyebrow">Why this Pro build exists</div>
+          <h1>Medical abstract review, presented like a product rather than a demo.</h1>
+          <p>
+            The Pro version is intentionally restrained. It focuses on readability, confidence, and
+            explanation so the output feels like a professional analysis tool instead of a flashy prototype.
+          </p>
+        </div>
+      </section>
+
+      <div className="about-grid">
+        {ABOUT_POINTS.map(item => (
+          <section className="card about-card" key={item.title}>
+            <div className="card-header">
+              <span style={{ fontWeight: 600, fontSize: '0.929rem' }}>{item.title}</span>
+            </div>
+            <div className="card-body">
+              <p>{item.body}</p>
+            </div>
+          </section>
+        ))}
+      </div>
+
+      <section className="card about-card">
+        <div className="card-header">
+          <span style={{ fontWeight: 600, fontSize: '0.929rem' }}>Colour system</span>
+        </div>
+        <div className="card-body about-colors">
+          {LABELS_META.map(({ label, color, dot }) => (
+            <div className="about-color-row" key={label}>
+              <span className="legend-item" style={{ margin: 0 }}>
+                <span className="legend-dot" style={{ background: color }} />
+                {label}
+              </span>
+              <span className="about-color-chip" style={{ background: dot }} />
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
@@ -248,20 +329,31 @@ function ComparePage() {
 /* ─── Root App ─── */
 export default function App() {
   const [page, setPage] = useState('analyse');
+  const [theme, setTheme] = useState(getInitialTheme);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.body.dataset.theme = theme;
+    window.localStorage.setItem('skimlit-theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme(currentTheme => (currentTheme === 'dark' ? 'light' : 'dark'));
+  };
 
   return (
     <div className="app-shell">
       {/* Top Nav */}
       <nav className="topnav">
-        <div className="topnav-logo">
-          <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-            <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          </svg>
-          SkimLit Pro <span>| Medical Abstract Classifier</span>
+        <div className="topnav-brand">
+          <div className="topnav-title">SkimLit Pro</div>
+          <div className="topnav-subtitle">Medical abstract classifier</div>
         </div>
         <div className="topnav-links">
           <button className={`topnav-link${page === 'analyse' ? ' active' : ''}`} onClick={() => setPage('analyse')}>Analyse</button>
           <button className={`topnav-link${page === 'compare' ? ' active' : ''}`} onClick={() => setPage('compare')}>Compare</button>
+          <button className={`topnav-link${page === 'about' ? ' active' : ''}`} onClick={() => setPage('about')}>About</button>
+          <ThemeToggle theme={theme} onToggle={toggleTheme} />
         </div>
       </nav>
 
@@ -270,6 +362,7 @@ export default function App() {
         {[
           { key: 'analyse', label: 'Sentence Classifier' },
           { key: 'compare', label: 'Side-by-Side Compare' },
+          { key: 'about', label: 'Why Pro' },
         ].map(({ key, label }) => (
           <button key={key} className={`nav-tab${page === key ? ' active' : ''}`} onClick={() => setPage(key)}>
             {label}
@@ -278,19 +371,21 @@ export default function App() {
       </div>
 
       {/* Legend */}
-      <div className="legend-row">
-        <span style={{ color: 'var(--text-muted)', fontSize: '0.714rem', marginRight: 4 }}>Labels:</span>
-        {LABELS_META.map(({ label, color }) => (
-          <span key={label} className="legend-item">
-            <span className="legend-dot" style={{ background: color }} />
-            {label}
-          </span>
-        ))}
-      </div>
+      {page !== 'about' && (
+        <div className="legend-row">
+          <span style={{ color: 'var(--text-muted)', fontSize: '0.714rem', marginRight: 4 }}>Labels:</span>
+          {LABELS_META.map(({ label, color }) => (
+            <span key={label} className="legend-item">
+              <span className="legend-dot" style={{ background: color }} />
+              {label}
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* Page */}
       <main className="page-content">
-        {page === 'analyse' ? <AnalysePage /> : <ComparePage />}
+        {page === 'analyse' ? <AnalysePage /> : page === 'compare' ? <ComparePage /> : <AboutPage />}
       </main>
 
       {/* Status bar */}
