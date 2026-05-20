@@ -59,7 +59,7 @@ async def health():
 
 @app.post("/predict")
 async def predict_endpoint(request: PredictRequest):
-    if not app.state.model:
+    if app.state.model is None:
         raise HTTPException(status_code=500, detail="Model is not loaded.")
     try:
         from predict import predict
@@ -70,7 +70,7 @@ async def predict_endpoint(request: PredictRequest):
 
 @app.post("/compare")
 async def compare_endpoint(request: CompareRequest):
-    if not app.state.model:
+    if app.state.model is None:
         raise HTTPException(status_code=500, detail="Model is not loaded.")
     try:
         from predict import predict
